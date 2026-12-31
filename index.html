@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="fil">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#7cc4ee">
+
+<title>Kaparehas kong ngiti</title>
+<meta name="claude:search" content="An interactive 3D New Year gift page in Filipino. Light blue and yellow flowers flood the screen and open to a DVD case; the disc goes into a small player on a cozy desk that shows a photo and dance slideshow. Tapping things on the desk opens a poem, a letter with a voice recording, a photo ring, a timeline and a matching-smiles game with fireworks. Similar to a digital scrapbook, love letter or online greeting card.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Yeseva+One&family=Figtree:wght@400;600&display=swap">
+<style>
+/* His light blue is the sky, her yellow is the sun and the fireflies. */
+:root{--navy:#0b2c47;--sky:#8fd0f4;--sun:#ffd84a;--cream:#fffbe6;--text:var(--navy);--show:"Yeseva One",Georgia,serif;--read:"Cormorant Garamond",Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:light;color:var(--text);font:17px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip;background:linear-gradient(#66b8ea,#bfe5f8 55%,#ffe58a) fixed;transition:color .9s}
+body.dark section h2,body.dark section p{text-shadow:0 0 16px #061730,0 0 5px #061730}
+body.dark{--text:#fffdf0;background:linear-gradient(#071a36,#2c6a9a) fixed}
+h1,h2{font:400 clamp(32px,9vw,44px)/1.05 var(--show);margin:0;text-wrap:balance}
+button{font:600 17px/1 Figtree,system-ui,sans-serif;color:var(--navy);background:var(--sun);border:0;border-radius:99px;min-height:52px;padding:0 32px;cursor:pointer;transition:transform .2s,background .2s}
+button:hover{background:#ffe47d}button:active{transform:scale(.95)}
+:focus-visible{outline:3px solid var(--navy);outline-offset:4px}.dark :focus-visible{outline-color:#fff}
+section{min-height:100%;padding:76px 20px 40px;display:flex;flex-direction:column;align-items:center;gap:22px;max-width:620px;margin:auto;animation:enter .9s cubic-bezier(.2,.8,.2,1) both}
+section[hidden]{display:none}
+.playing section{padding-bottom:124px}
+#world{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+#home{position:fixed;z-index:4;top:calc(14px + env(safe-area-inset-top,0px));left:14px;min-height:46px;padding:0 20px 0 14px;background:#fffbe6e6;font-size:15px}
+#home[hidden]{display:none}
+@keyframes enter{from{opacity:0;transform:translateY(18px);filter:blur(6px)}}
+@keyframes pop{from{opacity:0;transform:scale(.4)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="world" aria-hidden="true"></canvas>
+<button id="home" hidden>‹ Bumalik</button>
+
+<style>
+#cover{padding:0 20px;text-align:center;gap:0;overflow:hidden;height:100%}
+#cover h1{font-size:clamp(46px,14.4vw,84px);line-height:.95;margin-top:max(7vh,30px)}
+#cover p{margin:14px 0 0;text-wrap:balance}
+#clock{font-weight:600;font-variant-numeric:tabular-nums}
+#open{margin-top:26px;box-shadow:0 0 0 0 #ffd84a99;animation:glow 2.4s infinite}
+@keyframes glow{to{box-shadow:0 0 0 22px #ffd84a00}}
+#hero{flex:1;width:min(100vw,620px);min-height:220px}
+#hero svg{width:100%;height:100%}.has3d #hero svg{display:none}
+</style>
+<section id="cover">
+  <h1>Kaparehas Kong Ngiti</h1>
+  <p>Happy New Year, Dianna!</p>
+  <p id="clock">Manigong Bagong Taon!</p>
+  <button id="open">Buksan</button>
+  <div id="hero"><svg viewBox="0 0 400 320" role="img" aria-label="Dalawang bulaklak, bughaw at dilaw"></svg></div>
+</section>
+
+<style>
+#veil{position:fixed;inset:0;z-index:3;background:#fff3c4;opacity:0;pointer-events:none;transition:opacity .34s}#veil.on{opacity:1}
+#bloom,#dvd{justify-content:flex-end;text-align:center;height:100%}
+.playing #bloom,.playing #dvd{padding-bottom:128px}
+.playing:has(#music.big) section{padding-bottom:330px}
+#bloom button,#dvd button{box-shadow:0 8px 30px #0b2c4766;animation:pop .6s cubic-bezier(.3,1.5,.5,1) both}
+#bloom button{animation-delay:2.1s;background:#fffbe6}
+#dvd button[hidden]{display:none}
+.has3d .flat{display:none}
+</style>
+<div id="veil"></div>
+<style>#music.nudge #play{animation:glow 1.3s infinite;box-shadow:0 0 0 0 #ffd84a}#music.wait p span::after{content:" · naglo-load"}</style>
+<section id="bloom" hidden><button id="peek">Pindutin para silipin</button></section>
+<section id="dvd" hidden><h2 class="flat">Kaparehas Kong Ngiti</h2><button id="case">Buksan ang DVD</button><button id="disc" hidden>I-play</button></section>
+
+<style>
+#menu{max-width:none;padding:0;height:100%;overflow:hidden}
+#menu nav{display:grid;gap:14px;place-content:center;height:100%}
+#menu nav button{min-height:46px;padding:0 18px;font-size:15px;white-space:nowrap;background:#fffbe6;box-shadow:0 4px 16px #0b2c4755}
+.has3d #menu nav{display:block}
+.has3d #menu nav button{position:absolute;left:0;top:0;will-change:transform}
+#menu nav button:hover{background:var(--sun)}
+</style>
+<section id="menu" hidden aria-label="Ang mesa natin">
+  <nav>
+    <button data-go="watch">Panoorin</button>
+    <button data-go="landas">Ang landas natin</button>
+    <button data-go="tula">Ang tula</button>
+    <button data-go="liham">Ang liham</button>
+    <button data-go="litrato">Mga litrato</button>
+    <button data-go="ngiti">Ang ngiti</button>
+  </nav>
+</section>
+<section id="watch" hidden aria-label="Ang DVD natin"><video class="flat" muted loop playsinline controls style="width:100%;border-radius:20px"></video></section>
+
+<style>
+#liham{padding-top:84px}
+.letter{width:100%;padding:40px 28px 34px;border-radius:10px 34px 10px 34px;color:var(--navy);background:#fffdf0;box-shadow:0 18px 50px #0b2c4733}
+.letter h2{font-size:clamp(32px,9.4vw,44px);margin-bottom:22px}
+.letter p{font:600 clamp(20px,5.3vw,24px)/1.45 var(--read);margin:0 0 20px}
+.letter .sign{font:400 36px/1 var(--show)}
+#voice{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin-bottom:28px;background:linear-gradient(90deg,var(--sun) var(--v,0%),#fff0b0 var(--v,0%))}
+</style>
+<section id="liham" hidden>
+  <article class="letter">
+    <h2>Para kay Dianna</h2>
+    <button id="voice">Pakinggan ang boses ko</button>
+    <p>Hindi ko madalas maisip kung ano ang itsura ng pag-ibig. Madalas, napagtatanto kong mahirap ito. Minsan, parang hindi na sisikat.</p>
+    <p>Marahil totoo ang hirap na iyon. Pero sa mga taong nakilala ko, may isang dilaw, na nagsisibol ng halimuyak na luntian.</p>
+    <p>Bigyan man ako ng libo-libong pintura at papel, ang tanging obra maestra ay ikaw. Tinig na mata lang ang makakakita, hindi na mawawari, hindi na magagaya muli, dahil ikaw ay palaging natatangi.</p>
+    <p>Sa huli kong linya, ito ang natanto ko: ikaw ang dilaw na ubod ng ganda. Tinalo mo ang araw, dahil kaya mong maging bituing umiilaw sa lupa, kahit wala ang liwanag ng umaga, o ang liwanag na gawa ng anuman.</p>
+    <p>Patuloy kang minamahal, mula sa kasiyahan at katapatan.</p>
+    <div class="sign">Andi</div>
+  </article>
+  <audio id="boses" preload="none"></audio>
+</section>
+
+<style>
+#tula{height:100%;min-height:0;max-width:none;overflow-y:auto;padding:0 24px;scrollbar-width:none;-webkit-mask:linear-gradient(#0000 6%,#000 15% 68%,#0000 80%);mask:linear-gradient(#0000 6%,#000 15% 68%,#0000 80%)}
+.playing #tula{padding-bottom:0}
+#tula::-webkit-scrollbar{display:none}
+#tula:not([hidden]){display:block}
+#tula h2,#tula p{max-width:440px;margin-inline:auto}
+#tula h2{padding-top:24vh;font-size:clamp(44px,13vw,64px)}
+#tula small{display:block;max-width:440px;margin:18px auto 24vh;font-size:16px}
+#tula p{font:600 clamp(21px,5.55vw,29px)/1.45 var(--read);margin-block:0 46vh}
+#tula p:last-of-type{margin-bottom:12vh}
+#tula .sign{font:400 40px/1 var(--show);margin-bottom:58vh}
+.line{display:block}
+.w{display:inline-block;opacity:0;filter:blur(7px);transform:translateY(12px);transition:opacity .7s,filter .7s,transform .7s;transition-delay:calc(var(--i)*55ms)}
+.in .w{opacity:1;filter:none;transform:none}
+@media (prefers-reduced-motion:reduce){.w{opacity:1;filter:none;transform:none}}
+</style>
+<section id="tula" tabindex="0" aria-label="Ang tula" hidden>
+  <h2>Kaparehas Kong Ngiti</h2>
+  <small>Mag-scroll pababa, hanggang sumikat ang araw.</small>
+  <p>Mahirap itong ipaliwanag
+sa dati kong sarili.
+Tiyak na itatanong niya:
+Totoo ba? Naniwala ka ulit?
+Sumugal ka ulit?</p>
+  <p>Oo, sasabihin ko.
+At pirmi na.</p>
+  <p>Ika-12 ng Agosto
+nang una tayong magkasama.
+Mula noon, hindi na kita malimot,
+at hindi ko pa rin matanto
+kung paanong sa isang araw lang
+ay interesado na ako.</p>
+  <p>Nagtagal tayo, at lalo kitang nakilala,
+mula ber months hanggang Bagong Taon.
+Ikaw ang bago kong baon:
+nakapaninibago,
+pero araw-araw kong bitbit.
+Kaparehas ko ng ngiti,
+kaparehas ko ng kulit,
+at kasinlalim ko kung magmahal,
+kaya ako napamahal nang malalim
+sa sayang hindi ko na ipagpapalit
+sa kahit ano.</p>
+  <p>Nagsimula ang taon
+na magkaiba ang ating landas,
+ngunit hindi iyon ang wakas.
+Ngayong taon kita lalong nakilala.
+Ngayong taon ako natutong magtiwala,
+at natuto tayong maging isa
+nang hindi nawawala ang isa’t isa.</p>
+  <p>May mga araw na mahirap,
+pero masaya ako,
+dahil kakampi kita palagi.
+At kung magtanong ulit ang nakaraan
+kung kanino ako sumugal,
+hindi na ako sasagot.
+Ngingiti na lang ako,
+at makikita niya
+ang ngiti mo.</p>
+  <div class="sign" style="max-width:440px;margin-inline:auto">Andi</div>
+</section>
+
+<style>
+#litrato{text-align:center;justify-content:center;gap:12px}
+#stage,#cap{display:none}
+.has3d #stage{display:block;width:100vw;height:48vh;touch-action:pan-y;cursor:grab}
+.has3d #cap{display:grid;place-items:center;margin:0;min-height:3em;font:600 25px/1.2 var(--read);text-wrap:balance;max-width:340px}
+#cap.swap{animation:enter .6s both}
+.has3d #roll{display:none}
+#roll{display:flex;align-items:center;gap:16px;width:100%;overflow-x:auto;scroll-snap-type:x mandatory}
+#roll figure{flex:0 0 100%;scroll-snap-align:center;margin:0;padding:12px;border-radius:20px;background:var(--cream);color:var(--navy)}
+#roll img{display:block;max-width:100%;max-height:52vh;margin:auto;border-radius:12px}
+#roll figcaption{margin:12px 0 4px;font:600 22px/1.3 var(--read)}
+.turn{display:flex;align-items:center;gap:20px}
+.turn button{width:52px;padding:0;font-size:24px}
+#count{min-width:86px;font-weight:600;font-variant-numeric:tabular-nums}
+</style>
+<section id="litrato" hidden>
+  <h2>Mga litrato natin</h2>
+  <div id="stage" tabindex="0" role="group" aria-label="Mga litrato, i-swipe para umikot"></div>
+  <p id="cap" aria-live="polite"></p>
+  <div id="roll" tabindex="0" aria-label="Mga litrato"></div>
+  <div class="turn"><button id="prev" aria-label="Nauna">‹</button><span id="count"></span><button id="next" aria-label="Susunod">›</button></div>
+</section>
+
+<style>
+#landas{gap:26px}
+#days{margin:0;text-align:center;font-size:18px;line-height:1.35}
+#days b{display:block;font:400 clamp(104px,34vw,170px)/.9 var(--show);font-variant-numeric:lining-nums tabular-nums}
+.road{width:100%;display:grid;grid-template-columns:84px minmax(0,1fr);gap:16px;padding:30px 24px 10px;border-radius:34px;color:#fffdf0;background:#0d3a5fee}
+.road svg{width:84px;height:680px}
+.road ol{list-style:none;margin:0;padding:0;height:680px;display:grid;grid-template-rows:repeat(5,136px)}
+.road li{padding-top:16px;line-height:1.45}
+.road b{display:block;font:400 24px/1.15 var(--show);margin-bottom:4px;color:var(--sun)}
+.road li:nth-child(2n) b{color:var(--sky)}
+.road path{stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--p,1))}
+</style>
+<section id="landas" hidden>
+  <h2>Ang landas natin</h2>
+  <p id="days"><b></b>araw mula noong una tayong magkasama</p>
+  <div class="road" id="road">
+    <svg viewBox="0 0 84 680" aria-hidden="true" fill="none" stroke-width="9" stroke-linecap="round">
+      <path pathLength="1" stroke="#8fd0f4" d="M8 8C8 30 37 24 37 52V205C37 265 8 275 8 325S37 395 37 455V670"/>
+      <path pathLength="1" stroke="#ffd84a" d="M76 8C76 30 47 24 47 52V205C47 265 76 275 76 325S47 395 47 455V670"/>
+    </svg>
+    <ol>
+      <li><b>Agosto 12, 2025</b>Una tayong magkasama.</li>
+      <li><b>Ber months</b>Nagtagal tayo, at lalo kitang nakilala.</li>
+      <li><b>Bagong Taon 2026</b>Magkaiba ang ating landas, ngunit hindi iyon ang wakas.</li>
+      <li><b>Buong 2026</b>Natuto akong magtiwala. Natuto tayong maging isa.</li>
+      <li><b>2027</b>Kakampi kita palagi.</li>
+    </ol>
+  </div>
+</section>
+
+<style>
+#ngiti{text-align:center;justify-content:center}
+#ngiti p{margin:-10px 0 0;text-wrap:balance}
+#pair{width:100%;display:block}
+#pair text{font:600 20px Figtree,system-ui,sans-serif;fill:currentColor;text-anchor:middle}
+.has3d #pair circle,.has3d #pair g{opacity:0}
+#smile{appearance:none;-webkit-appearance:none;width:min(100%,360px);height:56px;background:linear-gradient(90deg,#8fd0f4,#ffd84a) center/100% 14px no-repeat;border-radius:99px;margin:0;cursor:grab}
+#smile::-webkit-slider-thumb{-webkit-appearance:none;width:52px;height:52px;border-radius:50%;background:var(--sun);border:5px solid #fff}
+#smile::-moz-range-thumb{width:42px;height:42px;border-radius:50%;background:var(--sun);border:5px solid #fff}
+#us{margin:26px 0 14px}#us img{display:block;max-width:100%;max-height:36vh;border-radius:14px}
+.has3d #us img{opacity:0}
+#us[hidden],#pair[hidden],#smile[hidden]{display:none}
+#wish h2{animation:pop .8s .5s cubic-bezier(.3,1.5,.5,1) both}#wish p{margin:12px 0 0;font:600 26px var(--read)}
+#wish:empty{display:none}
+</style>
+<section id="ngiti" hidden>
+  <h2 id="ask">Pangitiin mo ako</h2>
+  <p id="how">I-slide hanggang magkapareho ang ngiti natin.</p>
+  <svg id="pair" viewBox="0 0 520 290" role="img" aria-label="Dalawang mukha, ako at ikaw">
+    <circle cx="136" cy="126" r="118" fill="#8fd0f4"/><circle cx="384" cy="126" r="118" fill="#ffd84a"/>
+    <g fill="none" stroke="#0b2c47" stroke-width="11" stroke-linecap="round">
+      <path d="M76 104q16-20 32 0M164 104q16-20 32 0M324 104q16-20 32 0M412 104q16-20 32 0M332 142q52 70 104 0"/>
+      <path id="mouth" d="M84 162q52 -26 104 0"/></g>
+    <text x="136" y="280">Ako</text><text x="384" y="280">Ikaw</text>
+  </svg>
+  <figure id="us" hidden><img src="photos/20.jpg" alt="Tayong dalawa, magkapareho ang ngiti"></figure>
+  <input id="smile" type="range" min="0" max="100" value="0" aria-label="Ngiti ko">
+  <div id="wish" aria-live="polite"></div>
+</section>
+
+<style>
+#music{position:fixed;z-index:5;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));translate:-50% 0;width:min(calc(100% - 24px),420px);display:grid;align-items:center;gap:10px 14px;padding:10px 12px;border-radius:24px;background:#fffbe6;color:var(--navy);box-shadow:0 10px 30px #0b2c4744;transition:transform .6s cubic-bezier(.2,.9,.3,1)}
+@media(min-width:900px){#music{left:auto;right:18px;translate:none;width:390px}}
+#music.off{transform:translateY(200%)}#music p{margin:0;line-height:1.3;font-size:14px}#music b{display:block;white-space:nowrap;font:400 clamp(17px,4.9vw,22px)/1.15 var(--show)}#music button{min-height:44px;padding:0 16px;font-size:14px}
+#music{grid-template-columns:56px minmax(0,1fr) auto}
+#disk{width:56px;height:56px;border-radius:50%;background:radial-gradient(circle,#fffbe6 0 7%,#ffd84a 8% 34%,#0000 35%),conic-gradient(#0b2c47,#2a6ea9 12%,#0b2c47 25% 50%,#2a6ea9 62%,#0b2c47 75%);animation:turn 4s linear infinite paused}.on #disk{animation-play-state:running}@keyframes turn{to{rotate:1turn}}
+.ctl{display:flex;gap:6px}
+</style>
+<aside id="music" class="off" aria-label="Ang kanta" inert><i id="disk" aria-hidden="true"></i><p><b id="song">Tanging Hiling</b><span id="who">Noah Alejandre</span></p><div class="ctl"><button id="play">Play</button></div><audio id="audio" preload="auto" playsinline></audio></aside>
+
+<script>
+{
+const pic=s=>window.PICS?.[s]||s;
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+// Sounds are fetched whole before they are needed: some phones refuse to stream them
+const kept={},asset=(f,type)=>kept[f]??=fetch(pic(f)).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>URL.createObjectURL(new Blob([b],{type}))).catch(()=>pic(f));
+
+// Little sounds, all made here by the page
+const sfx=(()=>{
+  let ac,out,noise;
+  const wake=()=>{
+    try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}   // iPhone: play even when the silent switch is on
+    if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)}catch{return}
+      out=ac.createGain();out.gain.value=.5;const e=ac.createDelay(1),g=ac.createGain(),f=ac.createBiquadFilter();e.delayTime.value=.21;g.gain.value=.24;f.type='lowpass';f.frequency.value=2600;out.connect(ac.destination);out.connect(e);e.connect(f);f.connect(g);g.connect(e);g.connect(ac.destination);
+      noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+    if(ac.state!=='running')ac.resume();
+  };
+  const live=f=>(...a)=>{if(!ac||document.hidden)return;if(ac.state==='running')return f(...a);const t0=performance.now();ac.resume().then(()=>{if(ac.state==='running'&&performance.now()-t0<1200)f(...a)}).catch(()=>{})};
+  const tone=live((f,d=.3,v=.2,o={})=>{const t=ac.currentTime+(o.at||0),s=ac.createOscillator(),g=ac.createGain();s.type=o.type||'sine';s.frequency.setValueAtTime(f,t);if(o.to)s.frequency.exponentialRampToValueAtTime(o.to,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+(o.in||.006));g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(g);g.connect(out);s.start(t);s.stop(t+d+.05)});
+  const air=live((d,v,f0,f1,o={})=>{const t=ac.currentTime+(o.at||0),s=ac.createBufferSource(),g=ac.createGain(),f=ac.createBiquadFilter();s.buffer=noise;f.type=o.type||'bandpass';f.Q.value=o.q||1;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+(o.in||d*.3));g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f);f.connect(g);g.connect(out);s.start(t,Math.random());s.stop(t+d+.05)});
+  const P=[523,587,659,784,880,1047,1175,1319,1568,1760],bell=(f,at=0,v=.14)=>{tone(f,1.1,v,{at});tone(f*2,.5,v*.4,{at});tone(f*4.07,.2,v*.2,{at})};
+  let last=0;
+  return{wake,
+    pop:()=>{tone(380,.13,.3,{to:920});tone(1200,.07,.08,{at:.05,to:1700})},
+    back:()=>tone(820,.14,.24,{to:360}),
+    bloom:()=>{air(2.2,.1,300,2400);for(let i=0;i<16;i++)bell(P[(i*3+Math.floor(i/4))%10],.1+i*.12+Math.random()*.04,.07)},
+    fall:()=>{air(1.5,.16,2600,260);[9,7,5,4,2,0].forEach((n,i)=>bell(P[n],i*.13,.09))},
+    open:()=>{air(.05,.4,2400,1200,{in:.004});tone(170,.1,.3,{to:90});air(.45,.1,500,1500,{at:.05});bell(1047,.35);bell(1319,.45)},
+    insert:()=>{air(1.5,.09,500,1800);[0,2,4,5,7].forEach((n,i)=>bell(P[n],.15+i*.2,.08));air(.05,.45,1800,900,{at:1.95,in:.004});tone(130,.13,.35,{at:1.95,to:70});air(1.6,.05,300,900,{at:2.1,q:6});tone(1975,.09,.13,{at:3.1,type:'triangle'});tone(2637,.22,.13,{at:3.2,type:'triangle'})},
+    page:()=>{air(.32,.28,900,3800,{q:.7});air(.2,.14,3000,1200,{at:.22})},
+    paper:()=>{for(let i=0;i<5;i++)air(.07,.2,2200+i*350,3600,{at:i*.07,in:.01})},
+    snap:()=>{air(.035,.42,3400,2200,{in:.003});air(.05,.34,1700,900,{at:.085,in:.003})},
+    jar:()=>{tone(210,.12,.35,{to:640});for(let i=0;i<9;i++)bell(P[4+i%6]*(i%2?1:2),.15+i*.08,.05)},
+    tv:()=>{tone(1568,.08,.12,{type:'triangle'});tone(2093,.16,.12,{at:.08,type:'triangle'})},
+    tick:()=>{const n=performance.now();if(n-last<45)return;last=n;tone(1500,.035,.09,{type:'triangle'})},
+    slide:k=>{const n=performance.now();if(n-last<55)return;last=n;tone(300+k*620,.11,.14,{type:'triangle',to:340+k*700})},
+    match:()=>{tone(300,.2,.3,{to:1150});[0,2,3,5,7].forEach((n,i)=>bell(P[n],.2+i*.09,.13));tone(1250,.09,.12,{at:.8,to:1900});tone(1250,.09,.12,{at:.98,to:2100})},
+    petals:()=>{bell(P[Math.floor(Math.random()*10)],0,.075);bell(P[Math.floor(Math.random()*10)],.07,.05)},
+    boom:()=>{tone(500,.42,.045,{to:1700});air(.7,.3,900,120,{at:.42,type:'lowpass',in:.01});tone(110,.4,.24,{at:.42,to:45});for(let i=0;i<6;i++)air(.04,.09,3200,2500,{at:.6+i*.07+Math.random()*.05,in:.004})},
+    word:i=>bell(P[i%10],0,.045)};
+})();
+addEventListener('pointerdown',sfx.wake,true);addEventListener('click',sfx.wake,true);addEventListener('keydown',sfx.wake,true);
+
+// Photos in order, each with its line of the poem (photos/01.jpg, 02.jpg ...)
+const photos=[
+  'Totoo ba? Naniwala ka ulit? Sumugal ka ulit?',
+  'Oo, sasabihin ko. At pirmi na.',
+  'Hindi ko pa rin matanto kung paanong sa isang araw lang ay interesado na ako.',
+  'Nagtagal tayo, at lalo kitang nakilala.',
+  'Ikaw ang bago kong baon:',
+  'nakapaninibago,',
+  'pero araw-araw kong bitbit.',
+  'Kaparehas ko ng ngiti,',
+  'kaparehas ko ng kulit,',
+  'at kasinlalim ko kung magmahal,',
+  'kaya ako napamahal nang malalim',
+  'sa sayang hindi ko na ipagpapalit',
+  'sa kahit ano.',
+  'Natuto tayong maging isa',
+  'nang hindi nawawala ang isa’t isa.',
+  'May mga araw na mahirap,',
+  'pero masaya ako,',
+  'dahil kakampi kita palagi.',
+  'Ngingiti na lang ako.'
+];
+
+// Shared with scene.js, the 3D layer
+let view='cover',tone=0;
+// The slides on the DVD: title, the dance, her eighteenth with lines from the letter, the two of them, and every day
+const n2=i=>String(i).padStart(2,'0');
+const slides=[{card:1},{video:'sayaw.mp4',t:'Ang sayaw natin'},
+  ...['Hindi ko madalas maisip kung ano ang itsura ng pag-ibig.','Minsan, parang hindi na sisikat.','Pero may isang dilaw, na nagsisibol ng halimuyak na luntian.','Ang tanging obra maestra ay ikaw.','Ikaw ay palaging natatangi.','Ikaw ang dilaw na ubod ng ganda.','Kaya mong maging bituing umiilaw sa lupa.'].map((t,i)=>({src:`photos/d${n2(i+1)}.jpg`,t})),
+  ...photos.map((t,i)=>({src:`photos/${n2(i+1)}.jpg`,t})),
+  ...[8,9,10,11].map(i=>({src:`photos/d${n2(i)}.jpg`,t:'Dilaw ka pa rin, kahit saan.'}))];
+const gift=window.gift={photos,slides,sfx,asset,view:()=>view,tone:()=>tone,smile:()=>$('#smile').value/100,done:()=>done};
+const dark=b=>document.body.classList.toggle('dark',b);
+
+// Flat flowers, only for phones without 3D
+const bloom=(x,y,r,c)=>Array.from({length:10},(_,i)=>`<ellipse cx="${x}" cy="${y-r*.62}" rx="${r*.2}" ry="${r*.42}" fill="${c}" transform="rotate(${i*36} ${x} ${y})"/>`).join('')+`<circle cx="${x}" cy="${y}" r="${r*.26}" fill="${c==='#ffd84a'?'#e8a917':'#ffd84a'}"/>`;
+$('#hero svg').innerHTML=bloom(135,140,125,'#5fb2e6')+bloom(275,125,115,'#ffd84a');
+
+// Countdown to midnight in Manila; from 2027 the poem says "Nitong nagdaang taon"
+const midnight=Date.parse('2027-01-01T00:00:00+08:00');
+let past=false,first=true;
+const days=()=>Math.floor((Date.now()-Date.parse('2025-08-12T00:00:00+08:00'))/864e5);
+const tick=()=>{
+  const s=Math.floor((midnight-Date.now())/1000);
+  if(s>0){
+    const h=Math.floor(s/3600),m=Math.floor(s/60)%60;
+    $('#clock').textContent=`${h} oras, ${m} minuto at ${s%60} segundo bago ang 2027`;
+  }else if(!past){
+    past=true;$('#clock').textContent='Manigong Bagong Taon!';
+    $$('#tula .line').forEach(l=>{if(l.textContent.startsWith('Ngayong taon'))l.firstElementChild.textContent='Nitong nagdaang'});
+    if(!first&&['cover','menu','watch'].includes(view)){gift.party=true;dark(true);gift.celebrate?.();setTimeout(()=>{gift.party=false;if(view==='cover')dark(false)},14000)}   // the page is open at midnight itself
+  }
+  first=false;
+};
+
+// Poem: every word arrives on its own
+const words=(el,k=0)=>{el.innerHTML=el.textContent.split('\n').map(l=>`<span class="line">${l.trim().split(' ').map(w=>`<span class="w" style="--i:${k++}">${w}</span>`).join(' ')}</span>`).join('')};
+$$('#tula p').forEach(e=>words(e));
+tick();setInterval(tick,1000);
+const poem=$('#tula'),stanzas=$$('#tula p');
+const read=()=>{
+  if(view!=='tula')return;
+  const mid=innerHeight*.62;let n=-1;
+  stanzas.forEach((p,i)=>{const b=p.getBoundingClientRect();if(b.top<mid){n=i;if(!p.classList.contains('in')){p.classList.add('in');sfx.petals()}}});
+  tone=n+1;dark(tone<4);          // night for the doubt, morning from "Nagtagal tayo"
+};
+poem.addEventListener('scroll',read,{passive:true});
+
+$('#watch video').src=pic('sayaw.mp4');
+
+// Photos, flat version
+$('#roll').innerHTML=photos.map((t,i)=>`<figure><img src="${pic(`photos/${String(i+1).padStart(2,'0')}.jpg`)}" alt="Litrato nating dalawa, ${i+1}"><figcaption>${t}</figcaption></figure>`).join('');
+const roll=$('#roll'),step=()=>roll.clientWidth+16,at=()=>Math.round(roll.scrollLeft/step());
+const mark=()=>{if(gift.is3d)return;$('#count').textContent=`${at()+1} ng ${photos.length}`};
+const turn=d=>roll.scrollTo({left:((at()+d+photos.length)%photos.length)*step(),behavior:calm?'auto':'smooth'});
+roll.addEventListener('scroll',mark);
+const go=d=>{sfx.snap();return gift.is3d?gift.turn(d):turn(d)};
+$('#prev').onclick=()=>go(-1);$('#next').onclick=()=>go(1);
+
+// Day counter runs up, and the two paths draw as she scrolls
+const count=()=>{
+  const n=days(),b=$('#days b');if(calm){b.textContent=n;return}
+  const t0=performance.now(),f=t=>{const k=Math.min((t-t0)/2200,1);const w=Math.round(n*(1-(1-k)**4));if(b.textContent!=w){b.textContent=w;sfx.tick()}if(k<1&&view==='landas')requestAnimationFrame(f);else b.textContent=n};
+  requestAnimationFrame(f);
+};
+const draw=()=>{if(view!=='landas')return;const b=$('#road').getBoundingClientRect();$('#road').style.setProperty('--p',calm?1:Math.min(Math.max((innerHeight*.78-b.top)/b.height,.04),1))};
+addEventListener('scroll',draw,{passive:true});
+
+// Matching smiles
+let done=false;
+const smile=$('#smile');
+const lips=()=>{const v=smile.value/100;$('#mouth').setAttribute('d',`M84 ${162-20*v}q52 ${-26+96*v} 104 0`)};
+const reset=()=>{done=false;$('#pair').removeAttribute('hidden');smile.hidden=false;$('#us').hidden=true;smile.disabled=false;smile.value=0;lips();$('#wish').innerHTML='';$('#ask').textContent='Pangitiin mo ako';$('#how').textContent='I-slide hanggang magkapareho ang ngiti natin.'};
+smile.addEventListener('input',()=>{
+  if(smile.value>=95)smile.value=100;
+  lips();
+  if(!done)sfx.slide(smile.value/100);
+  if(smile.value==100&&!done){
+    done=true;sfx.match();smile.disabled=true;
+    $('#ask').textContent='Magkapareho na';
+    $('#how').textContent='Ngingiti na lang ako, at makikita niya ang ngiti mo.';
+    setTimeout(()=>{if(!done||view!=='ngiti')return;dark(true);$('#pair').setAttribute('hidden','');smile.hidden=true;$('#us').hidden=false;$('#wish').innerHTML='<h2>Manigong Bagong Taon, mahal ko</h2><p>Andi</p>';gift.celebrate?.()},1500);
+  }
+});
+
+// One song, on repeat. It is fetched whole before the first tap, and that tap wakes the player even if it is still loading.
+const music=$('#music'),song=$('#audio'),hush='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+let want=false,ready=false;
+const sync=()=>{const on=want&&!song.paused;$('#play').textContent=on?'Pause':'Play';music.classList.toggle('on',on&&ready);if(on)music.classList.remove('nudge')};
+song.loop=true;song.addEventListener('play',sync);song.addEventListener('pause',sync);
+const tryPlay=()=>song.play().then(sync).catch(()=>{if(want&&ready){music.classList.add('nudge');$('#play').textContent='Play'}});
+music.classList.add('wait');
+asset('hiling.mp3','audio/mpeg').then(u=>{song.src=u;ready=true;music.classList.remove('wait');if(want)tryPlay()});
+const startSong=()=>{music.classList.remove('off');music.inert=false;document.body.classList.add('playing');want=true;if(!ready){song.src=hush;song.play().catch(()=>{})}else if(song.paused)tryPlay()};
+const hushSong=()=>{const was=want;want=false;song.pause();sync();return was},resumeSong=()=>{want=true;if(ready)tryPlay()};
+$('#play').onclick=()=>{sfx.pop();want&&!song.paused?hushSong():resumeSong()};
+
+
+// His voice reading the letter; the song waits while he speaks
+const boses=$('#boses'),voice=$('#voice');let paused=false;
+asset('boses.mp3','audio/mpeg').then(u=>{if(boses.paused&&!boses.currentTime)boses.src=u});
+voice.onclick=()=>{if(boses.paused){paused=hushSong();boses.play().catch(()=>{voice.textContent='Pindutin ulit'})}else boses.pause()};
+boses.addEventListener('play',()=>{voice.textContent='I-pause ang boses ko'});
+boses.addEventListener('pause',()=>{voice.textContent=boses.ended||!boses.currentTime?'Pakinggan muli':'Ituloy';if(paused){paused=false;resumeSong()}});
+boses.addEventListener('timeupdate',()=>voice.style.setProperty('--v',(boses.currentTime/boses.duration*100||0)+'%'));
+
+// Moving between views
+const views=['cover','menu','watch','tula','liham','litrato','landas','ngiti'],desk=['dvd','menu','watch'];
+const open=id=>{
+  view=id;tone=0;gift.focus=null;
+  ['bloom','dvd',...views].forEach(v=>{$('#'+v).hidden=v!==id});
+  $('#home').hidden=['cover','bloom','dvd','menu'].includes(id);
+  dark(['tula','litrato','watch'].includes(id));
+  scrollTo(0,0);
+  if(id!=='liham'&&!boses.paused)boses.pause();
+  if(id==='litrato'){roll.scrollLeft=0;mark();gift.enter?.()}
+  if(id==='tula'){poem.scrollTop=0;stanzas.forEach(p=>p.classList.remove('in'));read()}
+  if(id==='landas'){count();draw()}
+  if(id==='ngiti')reset();
+};
+let busy=0;
+const show=()=>{
+  const h=location.hash.slice(1),id=views.includes(h)?h:'cover';clearTimeout(busy);
+  if(calm||!gift.is3d||desk.includes(id)===desk.includes(view))return open(id);
+  $('#veil').classList.add('on');busy=setTimeout(()=>{open(id);$('#veil').classList.remove('on')},360);
+};
+const toMenu=()=>{if(location.hash==='#menu')show();else location.hash='menu'};
+$('#open').onclick=()=>{sfx.wake();sfx.pop();setTimeout(sfx.bloom,160);startSong();if(gift.is3d)open('bloom');else toMenu()};
+$('#peek').onclick=()=>{sfx.fall();open('dvd');$('#case').hidden=false;$('#disc').hidden=true};
+$('#case').onclick=()=>{sfx.open();gift.caseOpen=true;$('#case').hidden=true;setTimeout(()=>{$('#disc').hidden=false},1100)};
+$('#disc').onclick=()=>{sfx.insert();gift.insert=true;$('#disc').hidden=true;startSong();setTimeout(()=>{if(view==='dvd')toMenu()},calm?300:6400)};
+gift.go=id=>{if(gift.focus)return;sfx.pop();({tula:sfx.page,liham:sfx.paper,litrato:sfx.snap,ngiti:sfx.jar,watch:sfx.tv,landas:sfx.petals})[id]?.();if(!gift.is3d||id==='watch')return void(location.hash=id);gift.focus=id;setTimeout(()=>{location.hash=id},calm?0:900)};
+$$('#menu nav button').forEach(b=>{b.onclick=()=>gift.go(b.dataset.go)});
+$('#home').onclick=()=>{sfx.back();toMenu()};
+addEventListener('hashchange',show);show();
+}
+</script>
+<script type="module" src="scene.js"></script>
+</body>
+</html>
